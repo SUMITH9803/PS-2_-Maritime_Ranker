@@ -1,0 +1,41 @@
+{
+  "Deck Officer": {
+    "description": "A maritime deck officer supports navigation, bridge watchkeeping, passage planning, maritime safety procedures, and cargo operations. Familiarity with COLREGS, ECDIS, STCW requirements, and clear bridge communication is relevant.",
+    "keywords": [
+      "navigation",
+      "bridge watchkeeping",
+      "passage planning",
+      "COLREGS",
+      "ECDIS",
+      "STCW",
+      "safety drills",
+      "cargo operations"
+    ]
+  },
+  "Marine Engineer": {
+    "description": "A marine engineer monitors and maintains vessel propulsion and auxiliary machinery, supports planned maintenance, investigates equipment issues, and follows engine-room safety procedures. Experience with pumps, engines, generators, and maintenance records is relevant.",
+    "keywords": [
+      "marine engineering",
+      "engine room",
+      "propulsion",
+      "planned maintenance",
+      "pumps",
+      "generators",
+      "machinery",
+      "safety procedures"
+    ]
+  },
+  "Electro-Technical Officer": {
+    "description": "An electro-technical officer maintains electrical, electronic, and automation systems aboard a vessel. Relevant work includes power distribution, diagnostics, control systems, preventive maintenance, and safe isolation of equipment.",
+    "keywords": [
+      "electrical",
+      "electronics",
+      "automation",
+      "power distribution",
+      "diagnostics",
+      "control systems",
+      "preventive maintenance",
+      "safe isolation"
+    ]
+  }
+}

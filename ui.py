@@ -1,14 +1,12 @@
-# ui.py — Maritime AI Enterprise Dashboard (v5.0 - Production Ready)
+"""Streamlit interface for the local maritime resume matching prototype."""
 
-import sys
-import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import pandas as pd
-import shutil
-
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import streamlit as st
-from src.ranker import RankerEngine
 from src.config import JOB_DESCRIPTIONS
+from src.ranker import RankerEngine
 
 # =========================================================
 # PAGE CONFIG
@@ -145,7 +143,7 @@ if "shortlist" not in st.session_state:
 
 with st.sidebar:
     st.markdown("## ⚓ Maritime AI")
-    st.caption("Recruitment Intelligence Engine v5.0")
+    st.caption("Local semantic matching prototype")
     st.divider()
 
     st.markdown("### 🎯 1. Target Position")
@@ -163,9 +161,9 @@ with st.sidebar:
         label_visibility="collapsed"
     )
     
-    st.markdown("### ⚙️ 3. Screening Threshold")
+    st.markdown("### ⚙️ 3. Similarity Filter")
     min_score = st.slider(
-        "Minimum AI Score", 
+        "Minimum similarity score", 
         0, 100, 50, 
         format="%d%%"
     )
@@ -176,29 +174,33 @@ with st.sidebar:
     with col1:
         if st.button("🚀 Analyze", type="primary", use_container_width=True):
             if uploaded and selected_role:
-                with st.spinner("🧠 Running Pure Neural Search..."):
-                    temp_dir = "temp_uploads"
-                    os.makedirs(temp_dir, exist_ok=True)
-                    paths = []
-
-                    for f in uploaded:
-                        path = os.path.join(temp_dir, f.name)
-                        with open(path, "wb") as dest:
-                            dest.write(f.getbuffer())
-                        paths.append(path)
-
-                    role_data = JOB_DESCRIPTIONS[selected_role]
-                    job_desc_text = safe_job_text(role_data)
-                    keywords = role_data.get("keywords", [])
-
-                    st.session_state.results = engine.rank_resumes(
-                        paths,
-                        job_desc_text,
-                        keywords
-                    )
-
-                    shutil.rmtree(temp_dir, ignore_errors=True)
-                st.rerun()
+                if len(uploaded) > 10:
+                    st.error("Upload no more than 10 PDFs at a time.")
+                elif any(f.size > 10 * 1024 * 1024 for f in uploaded):
+                    st.error("Each PDF must be 10 MiB or smaller.")
+                elif sum(f.size for f in uploaded) > 50 * 1024 * 1024:
+                    st.error("The upload batch must be 50 MiB or smaller.")
+                elif any(not f.getvalue().startswith(b"%PDF-") for f in uploaded):
+                    st.error("One or more uploaded files are not valid PDFs.")
+                else:
+                    with st.spinner("Comparing the uploaded PDFs with the selected role…"):
+                        role_data = JOB_DESCRIPTIONS[selected_role]
+                        with TemporaryDirectory(prefix="maritime-ranker-") as temp_dir:
+                            paths = []
+                            for index, file in enumerate(uploaded, start=1):
+                                path = Path(temp_dir) / f"candidate-{index:02d}.pdf"
+                                path.write_bytes(file.getvalue())
+                                paths.append(path)
+                            try:
+                                st.session_state.results = engine.rank_resumes(
+                                    paths,
+                                    safe_job_text(role_data),
+                                    role_data.get("keywords", []),
+                                )
+                            except ValueError as exc:
+                                st.error(str(exc))
+                    if st.session_state.results:
+                        st.rerun()
             else:
                 st.warning("Please upload resumes and select a role.")
                 
@@ -218,8 +220,8 @@ if not st.session_state.results:
     <div style="text-align: center; padding: 100px 20px;">
         <h1 style="font-size: 4rem; margin-bottom: 10px;">⚓</h1>
         <h1 class="hero-title">Maritime AI Ranker</h1>
-        <p style="color: #94a3b8; font-size: 1.2rem; max-width: 600px; margin: 0 auto;">
-            Enterprise semantic matching engine. Select a role, upload candidate PDFs, and let the AI instantly identify your top talent.
+            <p style="color: #94a3b8; font-size: 1.2rem; max-width: 600px; margin: 0 auto;">
+            Local prototype for comparing role descriptions with PDF text. Use the similarity score as a review aid, not as a hiring decision.
         </p>
     </div>
     """, unsafe_allow_html=True)
@@ -239,12 +241,13 @@ else:
     # TOP LEVEL METRICS
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Total Analyzed", len(st.session_state.results))
-    m2.metric("Passed Threshold", len(filtered))
+    m2.metric("Above Filter", len(filtered))
     
     top_score_val = f"{filtered[0]['score']}%" if filtered else "N/A"
-    m3.metric("Top AI Match", top_score_val)
+    m3.metric("Top Similarity", top_score_val)
     m4.metric("Shortlisted", len(st.session_state.shortlist))
 
+    st.caption("Similarity is a ranking aid, not a probability or hiring recommendation.")
     st.divider()
 
     # TABS
@@ -323,8 +326,8 @@ else:
                     st.markdown(f"- ❌ {s}")
                     
             with col_text:
-                st.subheader("📄 Extracted Resume Text")
-                st.text_area("Raw Text (First 2000 chars)", cand.get("text_preview",""), height=400, disabled=True)
+                st.subheader("🔒 Candidate privacy")
+                st.info("Original filenames and extracted resume text are not included in the results. Candidate numbers follow upload order.")
 
     # =====================================================
     # TAB 3: SHORTLIST
